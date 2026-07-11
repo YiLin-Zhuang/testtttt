@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>體態分析檢查表(逐步版)</title>
+<style>
+  :root {
+    --paper:#fbfaf7; --card:#fff; --ink:#22303c; --muted:#8a94a0;
+    --line:#e4e1d8; --accent:#2f7d6d; --accent-soft:#e3f0ec; --mark:#b8552f;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+  body {
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+    font-size:16px; line-height:1.55;
+  }
+  header { padding:20px 18px 12px; background:var(--card); border-bottom:2px solid var(--ink) }
+  header h1 { margin:0; font-size:19px; letter-spacing:.05em }
+  .progress { margin-top:10px; display:flex; align-items:center; gap:10px }
+  .bar { flex:1; height:6px; background:var(--line); border-radius:3px; overflow:hidden }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .25s }
+  .stepnum { font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:64px; text-align:right }
+
+  main { max-width:620px; margin:0 auto; padding:16px 14px 110px }
+  .step, #report { display:none }
+  .step.on, #report.on { display:block }
+  .crumb { font-size:12px; letter-spacing:.2em; color:var(--accent); margin-bottom:2px }
+  h2 { margin:0 0 12px; font-size:24px }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden }
+  .row { display:flex; align-items:center; gap:10px; padding:14px; border-bottom:1px solid var(--line) }
+  .row:last-child { border-bottom:0 }
+  .row label.main { flex:1; display:flex; align-items:center; gap:12px; cursor:pointer; min-width:0 }
+  input[type=checkbox] {
+    appearance:none; width:24px; height:24px; flex:none; border:2px solid var(--muted);
+    border-radius:6px; cursor:pointer; position:relative; background:var(--card); margin:0;
+  }
+  input[type=checkbox]:checked { background:var(--accent); border-color:var(--accent) }
+  input[type=checkbox]:checked::after {
+    content:""; position:absolute; left:7px; top:2px; width:5px; height:12px;
+    border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg);
+  }
+  .txt small { display:block; color:var(--muted); font-size:12px; line-height:1.3 }
+  .row.checked .txt { color:var(--accent); font-weight:600 }
+  .rl { display:flex; gap:6px; flex:none }
+  .rl button, .yn button {
+    border:1.5px solid var(--line); background:var(--card); color:var(--muted);
+    font:inherit; font-size:14px; padding:5px 14px; border-radius:999px; cursor:pointer;
+  }
+  .rl button.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:700 }
+  .yn button.on { background:#f6e9e2; border-color:var(--mark); color:var(--mark); font-weight:700 }
+  .fill { padding:14px; border-bottom:1px solid var(--line) }
+  .fill:last-child { border-bottom:0 }
+  .fill p { margin:0 0 8px }
+  .fill input[type=text] {
+    width:100%; border:0; border-bottom:1.5px dashed var(--muted); background:none;
+    font:inherit; padding:6px 2px; margin-top:8px; outline:none; color:var(--ink);
+  }
+  .fill input[type=text]:focus { border-bottom-color:var(--accent) }
+
+  footer {
+    position:fixed; bottom:0; left:0; right:0; background:var(--card);
+    border-top:1px solid var(--line); padding:12px 16px;
+    display:flex; gap:10px; justify-content:space-between;
+  }
+  footer button {
+    font:inherit; font-size:16px; padding:12px 0; border-radius:10px; cursor:pointer; flex:1;
+  }
+  #prev { border:1.5px solid var(--line); background:none; color:var(--muted) }
+  #next { border:0; background:var(--accent); color:#fff; font-weight:700 }
+  #prev:disabled { opacity:.35 }
+
+  /* 報告頁 */
+  #report h2 { margin-bottom:4px }
+  #report .meta { color:var(--muted); font-size:13px; margin-bottom:14px }
+  .rview { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; overflow:hidden }
+  .rview h3 { margin:0; padding:10px 14px; font-size:14px; letter-spacing:.1em; background:var(--accent-soft); color:var(--accent) }
+  .rview ul { margin:0; padding:8px 14px 12px 30px }
+  .rview li { margin:4px 0 }
+  .rview li b { color:var(--mark) }
+  .empty { color:var(--muted); padding:10px 14px; font-size:14px }
+  #copy { width:100%; margin-top:4px; border:1.5px solid var(--accent); background:none;
+    color:var(--accent); font:inherit; font-size:15px; padding:11px; border-radius:10px; cursor:pointer }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>體態分析指南檢查表</h1>
+  <div class="progress">
+    <div class="bar"><i id="fillbar"></i></div>
+    <span class="stepnum" id="stepnum"></span>
+  </div>
+</header>
+
+<main>
+
+  <section class="step" data-view="鉛垂線" data-part="整體觀察">
+    <div class="crumb">鉛垂線</div>
+    <h2>整體觀察</h2>
+    <div class="card">
+      <div class="row" data-name="有任何身體部位在鉛垂線的前面或後面嗎?" data-sub="(頭部、上身、肩部、骨盆和膝部)"><label class="main"><input type="checkbox" id="s0i0"><span class="txt">有任何身體部位在鉛垂線的前面或後面嗎?<small>(頭部、上身、肩部、骨盆和膝部)</small></span></label></div>
+      <div class="row" data-name="頭部、胸部和骨盆相對於彼此是否為排列對齊?" data-sub=""><label class="main"><input type="checkbox" id="s0i1"><span class="txt">頭部、胸部和骨盆相對於彼此是否為排列對齊?</span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="踝關節">
+    <div class="crumb">側視圖</div>
+    <h2>踝關節</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s1i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="足底下彎" data-sub=""><label class="main"><input type="checkbox" id="s1i1"><span class="txt">足底下彎</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="足背上捲" data-sub=""><label class="main"><input type="checkbox" id="s1i2"><span class="txt">足背上捲</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="膝部">
+    <div class="crumb">側視圖</div>
+    <h2>膝部</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s2i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="過度伸展" data-sub=""><label class="main"><input type="checkbox" id="s2i1"><span class="txt">過度伸展</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="屈曲" data-sub=""><label class="main"><input type="checkbox" id="s2i2"><span class="txt">屈曲</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="髖關節">
+    <div class="crumb">側視圖</div>
+    <h2>髖關節</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s3i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="屈曲" data-sub=""><label class="main"><input type="checkbox" id="s3i1"><span class="txt">屈曲</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="伸展" data-sub=""><label class="main"><input type="checkbox" id="s3i2"><span class="txt">伸展</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="骨盆">
+    <div class="crumb">側視圖</div>
+    <h2>骨盆</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s4i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="骨盆前傾" data-sub=""><label class="main"><input type="checkbox" id="s4i1"><span class="txt">骨盆前傾</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="骨盆後傾" data-sub=""><label class="main"><input type="checkbox" id="s4i2"><span class="txt">骨盆後傾</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="腰椎">
+    <div class="crumb">側視圖</div>
+    <h2>腰椎</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s5i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="平直" data-sub="前凸曲度減小"><label class="main"><input type="checkbox" id="s5i1"><span class="txt">平直<small>前凸曲度減小</small></span></label></div>
+      <div class="row" data-name="過度伸展" data-sub="前凸曲度增大"><label class="main"><input type="checkbox" id="s5i2"><span class="txt">過度伸展<small>前凸曲度增大</small></span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="下胸椎">
+    <div class="crumb">側視圖</div>
+    <h2>下胸椎</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s6i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="平直" data-sub="後凸曲度減小"><label class="main"><input type="checkbox" id="s6i1"><span class="txt">平直<small>後凸曲度減小</small></span></label></div>
+      <div class="row" data-name="過度屈曲" data-sub="後凸曲度增大"><label class="main"><input type="checkbox" id="s6i2"><span class="txt">過度屈曲<small>後凸曲度增大</small></span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="上胸椎">
+    <div class="crumb">側視圖</div>
+    <h2>上胸椎</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s7i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="平直" data-sub="後凸曲度減小"><label class="main"><input type="checkbox" id="s7i1"><span class="txt">平直<small>後凸曲度減小</small></span></label></div>
+      <div class="row" data-name="過度屈曲" data-sub="後凸曲度增大"><label class="main"><input type="checkbox" id="s7i2"><span class="txt">過度屈曲<small>後凸曲度增大</small></span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="頸椎">
+    <div class="crumb">側視圖</div>
+    <h2>頸椎</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s8i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="平直" data-sub="前凸曲度減小"><label class="main"><input type="checkbox" id="s8i1"><span class="txt">平直<small>前凸曲度減小</small></span></label></div>
+      <div class="row" data-name="過度伸展" data-sub="前凸曲度增大"><label class="main"><input type="checkbox" id="s8i2"><span class="txt">過度伸展<small>前凸曲度增大</small></span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="側視圖" data-part="頭部">
+    <div class="crumb">側視圖</div>
+    <h2>頭部</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s9i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="前伸" data-sub=""><label class="main"><input type="checkbox" id="s9i1"><span class="txt">前伸</span></label></div>
+      <div class="row" data-name="後縮" data-sub=""><label class="main"><input type="checkbox" id="s9i2"><span class="txt">後縮</span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="正面視圖" data-part="足部">
+    <div class="crumb">正面視圖</div>
+    <h2>足部</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s10i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="內翻/旋後" data-sub=""><label class="main"><input type="checkbox" id="s10i1"><span class="txt">內翻/旋後</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="外翻/旋前" data-sub=""><label class="main"><input type="checkbox" id="s10i2"><span class="txt">外翻/旋前</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="正面視圖" data-part="膝部">
+    <div class="crumb">正面視圖</div>
+    <h2>膝部</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s11i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="X 型腿" data-sub="膝外翻"><label class="main"><input type="checkbox" id="s11i1"><span class="txt">X 型腿<small>膝外翻</small></span></label></div>
+      <div class="row" data-name="O 型腿" data-sub="膝內翻"><label class="main"><input type="checkbox" id="s11i2"><span class="txt">O 型腿<small>膝內翻</small></span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="正面視圖" data-part="骨盆">
+    <div class="crumb">正面視圖</div>
+    <h2>骨盆</h2>
+    <div class="card">
+      <div class="row" data-name="水平" data-sub=""><label class="main"><input type="checkbox" id="s12i0"><span class="txt">水平</span></label></div>
+      <div class="row" data-name="上提" data-sub=""><label class="main"><input type="checkbox" id="s12i1"><span class="txt">上提</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="順時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s12i2"><span class="txt">順時針偏轉</span></label></div>
+      <div class="row" data-name="逆時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s12i3"><span class="txt">逆時針偏轉</span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="正面視圖" data-part="肋骨架">
+    <div class="crumb">正面視圖</div>
+    <h2>肋骨架</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s13i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="上提" data-sub=""><label class="main"><input type="checkbox" id="s13i1"><span class="txt">上提</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="平移" data-sub=""><label class="main"><input type="checkbox" id="s13i2"><span class="txt">平移</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="順時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s13i3"><span class="txt">順時針偏轉</span></label></div>
+      <div class="row" data-name="逆時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s13i4"><span class="txt">逆時針偏轉</span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="正面視圖" data-part="肩部">
+    <div class="crumb">正面視圖</div>
+    <h2>肩部</h2>
+    <div class="card">
+      <div class="row" data-name="水平" data-sub=""><label class="main"><input type="checkbox" id="s14i0"><span class="txt">水平</span></label></div>
+      <div class="row" data-name="上提" data-sub=""><label class="main"><input type="checkbox" id="s14i1"><span class="txt">上提</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="下沉" data-sub=""><label class="main"><input type="checkbox" id="s14i2"><span class="txt">下沉</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="正面視圖" data-part="頭部">
+    <div class="crumb">正面視圖</div>
+    <h2>頭部</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s15i0"><span class="txt">中立位</span></label></div>
+      <div class="row" data-name="順時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s15i1"><span class="txt">順時針偏轉</span></label></div>
+      <div class="row" data-name="逆時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s15i2"><span class="txt">逆時針偏轉</span></label></div>
+      <div class="row" data-name="傾斜" data-sub=""><label class="main"><input type="checkbox" id="s15i3"><span class="txt">傾斜</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="平移" data-sub=""><label class="main"><input type="checkbox" id="s15i4"><span class="txt">平移</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="後視圖" data-part="足部">
+    <div class="crumb">後視圖</div>
+    <h2>足部</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s16i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="內翻/旋後" data-sub=""><label class="main"><input type="checkbox" id="s16i1"><span class="txt">內翻/旋後</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="外翻/旋前" data-sub=""><label class="main"><input type="checkbox" id="s16i2"><span class="txt">外翻/旋前</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="後視圖" data-part="股骨">
+    <div class="crumb">後視圖</div>
+    <h2>股骨</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s17i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="內旋" data-sub=""><label class="main"><input type="checkbox" id="s17i1"><span class="txt">內旋</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="外旋" data-sub=""><label class="main"><input type="checkbox" id="s17i2"><span class="txt">外旋</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="後視圖" data-part="骨盆">
+    <div class="crumb">後視圖</div>
+    <h2>骨盆</h2>
+    <div class="card">
+      <div class="row" data-name="水平" data-sub=""><label class="main"><input type="checkbox" id="s18i0"><span class="txt">水平</span></label></div>
+      <div class="row" data-name="上提" data-sub=""><label class="main"><input type="checkbox" id="s18i1"><span class="txt">上提</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="順時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s18i2"><span class="txt">順時針偏轉</span></label></div>
+      <div class="row" data-name="逆時針偏轉" data-sub=""><label class="main"><input type="checkbox" id="s18i3"><span class="txt">逆時針偏轉</span></label></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="後視圖" data-part="肩胛骨">
+    <div class="crumb">後視圖</div>
+    <h2>肩胛骨</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s19i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="前引" data-sub=""><label class="main"><input type="checkbox" id="s19i1"><span class="txt">前引</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="後縮" data-sub=""><label class="main"><input type="checkbox" id="s19i2"><span class="txt">後縮</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="提升" data-sub=""><label class="main"><input type="checkbox" id="s19i3"><span class="txt">提升</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="下沉" data-sub=""><label class="main"><input type="checkbox" id="s19i4"><span class="txt">下沉</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="上旋" data-sub=""><label class="main"><input type="checkbox" id="s19i5"><span class="txt">上旋</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="下旋" data-sub=""><label class="main"><input type="checkbox" id="s19i6"><span class="txt">下旋</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="外翻" data-sub=""><label class="main"><input type="checkbox" id="s19i7"><span class="txt">外翻</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="前傾" data-sub=""><label class="main"><input type="checkbox" id="s19i8"><span class="txt">前傾</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="後視圖" data-part="肱骨">
+    <div class="crumb">後視圖</div>
+    <h2>肱骨</h2>
+    <div class="card">
+      <div class="row" data-name="中立位" data-sub=""><label class="main"><input type="checkbox" id="s20i0"><span class="txt">中立位</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+      <div class="row" data-name="內旋" data-sub=""><label class="main"><input type="checkbox" id="s20i1"><span class="txt">內旋</span></label><span class="rl"><button type="button" data-rl="右">右</button><button type="button" data-rl="左">左</button></span></div>
+    </div>
+  </section>
+
+  <section class="step" data-view="後視圖" data-part="循序檢查脊椎">
+    <div class="crumb">後視圖</div>
+    <h2>循序檢查脊椎</h2>
+    <div class="card">
+      <div class="fill" data-q="從側面觀察 — 是否有失衡部位?">
+        <p>從側面觀察 — 是否有失衡部位?</p>
+        <span class="yn"><button type="button">是</button><button type="button">否</button></span>
+        <input type="text" placeholder="在什麼位置?">
+      </div>
+      <div class="fill" data-q="從背後觀察並觸診檢查 — 是否有失衡部位?">
+        <p>從背後觀察並觸診檢查 — 是否有失衡部位?</p>
+        <span class="yn"><button type="button">是</button><button type="button">否</button></span>
+        <input type="text" placeholder="在什麼位置?">
+      </div>
+    </div>
+  </section>
+
+  <section id="report">
+    <div class="crumb">總結</div>
+    <h2>完整檢查報告</h2>
+    <div class="meta" id="rdate"></div>
+    <div id="rbody"></div>
+    <button id="copy">複製報告文字</button>
+  </section>
+</main>
+
+<footer>
+  <button id="prev">上一步</button>
+  <button id="next">下一步</button>
+</footer>
+
+<script>
+var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+var report = document.getElementById('report');
+var cur = 0, TOTAL = steps.length;
+
+function show(i) {
+  cur = i;
+  steps.forEach(function(s, k) { s.className = 'step' + (k === i ? ' on' : ''); });
+  var onReport = (i === TOTAL);
+  report.className = onReport ? 'on' : '';
+  if (onReport) buildReport();
+  document.getElementById('prev').disabled = (i === 0);
+  document.getElementById('next').textContent =
+    onReport ? '重新開始' : (i === TOTAL - 1 ? '完成,產生報告' : '下一步');
+  document.getElementById('stepnum').textContent =
+    onReport ? '報告' : ('第 ' + (i + 1) + ' / ' + TOTAL + ' 步');
+  document.getElementById('fillbar').style.width = (i / TOTAL * 100) + '%';
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('next').onclick = function() {
+  if (cur === TOTAL) {
+    if (confirm('要清除所有內容並重新開始嗎?')) resetAll();
+    return;
+  }
+  show(cur + 1);
+};
+document.getElementById('prev').onclick = function() { if (cur > 0) show(cur - 1); };
+
+// 勾選 / 右左 / 是否 —— 全部用事件代理,元素皆為靜態 HTML
+document.addEventListener('click', function(e) {
+  var rlBtn = e.target.closest ? e.target.closest('.rl button') : null;
+  if (rlBtn) {
+    rlBtn.classList.toggle('on');
+    var row = rlBtn.closest('.row');
+    var cb = row.querySelector('input[type=checkbox]');
+    if (row.querySelector('.rl .on')) cb.checked = true;
+    row.classList.toggle('checked', cb.checked);
+    return;
+  }
+  var ynBtn = e.target.closest ? e.target.closest('.yn button') : null;
+  if (ynBtn) {
+    var sib = ynBtn.parentElement.querySelectorAll('button');
+    for (var k = 0; k < sib.length; k++) if (sib[k] !== ynBtn) sib[k].classList.remove('on');
+    ynBtn.classList.toggle('on');
+  }
+});
+
+document.addEventListener('change', function(e) {
+  if (e.target.type === 'checkbox') {
+    var row = e.target.closest('.row');
+    if (!e.target.checked) {
+      var ons = row.querySelectorAll('.rl .on');
+      for (var k = 0; k < ons.length; k++) ons[k].classList.remove('on');
+    }
+    row.classList.toggle('checked', e.target.checked);
+  }
+});
+
+// 產生報告
+function buildReport() {
+  var views = {}, order = [];
+  steps.forEach(function(s) {
+    var view = s.getAttribute('data-view'), part = s.getAttribute('data-part');
+    var found = [];
+    var rows = s.querySelectorAll('.row');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r.querySelector('input[type=checkbox]').checked) continue;
+      var name = r.getAttribute('data-name'), sub = r.getAttribute('data-sub');
+      var rl = [];
+      var ons = r.querySelectorAll('.rl .on');
+      for (var k = 0; k < ons.length; k++) rl.push(ons[k].getAttribute('data-rl'));
+      found.push(name + (sub ? '(' + sub + ')' : '') + (rl.length ? ' — ' + rl.join('、') : ''));
+    }
+    var fills = s.querySelectorAll('.fill');
+    for (var j = 0; j < fills.length; j++) {
+      var f = fills[j];
+      var ynOn = f.querySelector('.yn .on');
+      var pos = f.querySelector('input[type=text]').value.trim();
+      if (ynOn || pos) {
+        found.push(f.getAttribute('data-q') + ' ' + (ynOn ? ynOn.textContent : '') +
+                   (pos ? '(位置:' + pos + ')' : ''));
+      }
+    }
+    if (found.length) {
+      if (!views[view]) { views[view] = []; order.push(view); }
+      views[view].push([part, found]);
+    }
+  });
+
+  var d = new Date();
+  document.getElementById('rdate').textContent =
+    '檢查日期:' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+
+  var body = document.getElementById('rbody');
+  body.innerHTML = '';
+  if (!order.length) {
+    body.innerHTML = '<div class="rview"><div class="empty">尚未勾選任何項目。可按「上一步」回到各步驟補填。</div></div>';
+    return;
+  }
+  order.forEach(function(v) {
+    var box = document.createElement('div');
+    box.className = 'rview';
+    var h = '<h3>' + v + '</h3><ul>';
+    views[v].forEach(function(pair) {
+      pair[1].forEach(function(f) {
+        h += '<li><b>' + pair[0] + '</b>:' + f + '</li>';
+      });
+    });
+    box.innerHTML = h + '</ul>';
+    body.appendChild(box);
+  });
+}
+
+// 複製純文字報告
+document.getElementById('copy').onclick = function() {
+  var lines = ['體態分析檢查報告 ' + document.getElementById('rdate').textContent];
+  var boxes = document.querySelectorAll('#rbody .rview');
+  for (var i = 0; i < boxes.length; i++) {
+    var h3 = boxes[i].querySelector('h3');
+    if (h3) lines.push('\n【' + h3.textContent + '】');
+    var lis = boxes[i].querySelectorAll('li');
+    for (var k = 0; k < lis.length; k++) lines.push('・' + lis[k].textContent);
+  }
+  var txt = lines.join('\n');
+  var ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); this.textContent = '已複製!'; }
+  catch (err) { this.textContent = '複製失敗,請手動選取'; }
+  document.body.removeChild(ta);
+  var btn = this;
+  setTimeout(function() { btn.textContent = '複製報告文字'; }, 1500);
+};
+
+function resetAll() {
+  var cbs = document.querySelectorAll('input[type=checkbox]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = false;
+  var ons = document.querySelectorAll('.rl .on, .yn .on');
+  for (var i = 0; i < ons.length; i++) ons[i].classList.remove('on');
+  var txts = document.querySelectorAll('input[type=text]');
+  for (var i = 0; i < txts.length; i++) txts[i].value = '';
+  var rows = document.querySelectorAll('.row.checked');
+  for (var i = 0; i < rows.length; i++) rows[i].classList.remove('checked');
+  show(0);
+}
+
+show(0);
+</script>
+</body>
+</html>
